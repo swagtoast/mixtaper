@@ -60,7 +60,8 @@ ffmpeg è incluso negli eseguibili e non serve altro.
 | tasto | azione |
 |---|---|
 | ↑ ↓ / invio | scegli / modifica la traccia (artista, titolo, remixer, etichetta, inizio) |
-| spazio | ascolta il taglio (con un piccolo segnale sul punto esatto) |
+| spazio | ascolta la traccia dal taglio, esattamente come inizierà il file |
+| `p` | ascolta il passaggio: 6 s prima, un segnale sul taglio, 4 s dopo |
 | `,` `.` / `<` `>` | sposta il taglio di ±0,25 s / ±2 s |
 | `s` | dividi: nuovo taglio a un orario |
 | `m` / canc | unisci con la successiva / elimina il taglio |
@@ -69,7 +70,14 @@ ffmpeg è incluso negli eseguibili e non serve altro.
 | `a` | dati dell'album e copertina |
 | `t` | importa una tracklist (testo tipo 1001tracklists o file .cue) |
 | `e` | esporta |
+| ctrl+z / ⌘z | annulla l'ultima operazione (fino a 5) |
 | ctrl+s, F2, ctrl+l, ? | salva, impostazioni, lingua, aiuto |
+
+4. **Esporta**. A fine esportazione, **Video per YouTube** crea `Artista - Titolo.mov` con la
+   copertina intera, nelle sue proporzioni, e l'audio del mix identico all'originale (PCM non
+   compresso, che YouTube accetta: YouTube ricodifica sempre, quindi parte dal segnale originale).
+   Accanto c'è `youtube.txt`, la tracklist da incollare nella descrizione: YouTube trasforma gli
+   orari in capitoli.
 
 Il remixer si scrive come nome: `Opolopo` diventa *Titolo (Opolopo Remix)*, mentre
 `Floating Points Edit` resta *Titolo (Floating Points Edit)*.
@@ -81,6 +89,7 @@ mixtaper mix.mp3                                  # interfaccia
 mixtaper mix.mp3 --scan-only                      # stampa la tracklist
 mixtaper mix.mp3 --headless --artist "DJ" --album "Titolo" --cover cover.jpg --format flac
 mixtaper "cartella/mixtaper-session.json" --headless --format m4a   # riesporta una sessione
+mixtaper mix.wav --headless --cover cover.jpg --youtube   # anche il video per YouTube
 ```
 
 ## Impostazioni

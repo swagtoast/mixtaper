@@ -10,14 +10,23 @@ from .model import Session, fmt_time, parse_time
 from .titles import MIX_WORDS, split_remix
 
 
+def _heading(s: Session) -> str:
+    return " — ".join(x for x in (s.album.artist, s.album.title) if x) or Path(s.source).stem
+
+
 def tracklist_text(s: Session) -> str:
-    head = " — ".join(x for x in (s.album.artist, s.album.title) if x) or Path(s.source).stem
-    lines = [head, ""]
+    lines = [_heading(s), ""]
     for i, t in enumerate(s.tracks):
         line = f"{i + 1:02d}. [{fmt_time(t.start)}] {t.artist} - {t.display_title}"
         if t.label:
             line += f" [{t.label}]"
         lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def youtube_text(s: Session) -> str:
+    """Video description: YouTube turns "0:00 Artist - Title" lines into chapters."""
+    lines = [_heading(s), ""] + [f"{fmt_time(t.start)} {t.artist} - {t.display_title}" for t in s.tracks]
     return "\n".join(lines) + "\n"
 
 

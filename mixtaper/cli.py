@@ -27,6 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--tracklist", help="import a tracklist (.txt/.cue) instead of / on top of scanning")
     ap.add_argument("--compilation", action="store_true", help="flag the album as a compilation")
     ap.add_argument("--headless", action="store_true", help="no UI: scan, then export")
+    ap.add_argument("--youtube", action="store_true", help="headless: also make a video for YouTube (cover + lossless audio)")
     ap.add_argument("--scan-only", action="store_true", help="no UI: scan and print the tracklist")
     ap.add_argument("--lang", choices=["it", "en"])
     ap.add_argument("--selftest", action="store_true", help=argparse.SUPPRESS)
@@ -132,6 +133,14 @@ async def _headless(args: argparse.Namespace, settings: Settings) -> int:
     res = await export(session, info, settings.out_format, root, progress)
     print(f"\n\n{t('export.done', n=len(res.files), size=_mb(res.bytes), src=_mb(res.input_bytes))}")
     print(res.folder)
+    if args.youtube:
+        from .video import make_video
+
+        if not (session.album.cover and Path(session.album.cover).is_file()):
+            print("  ! " + t("video.no_cover"))
+            return 1
+        path = await make_video(session, info, res.folder, progress)
+        print(f"\n{t('video.done', name=path.name, size=_mb(path.stat().st_size))}")
     return 0
 
 

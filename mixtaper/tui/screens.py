@@ -24,6 +24,7 @@ from ..model import Album, Session, Track, fmt_time, parse_time
 from ..recognize import RecognitionUnavailable
 from ..titles import identity, split_remix
 from ..tracklist import apply_entries, parse_tracklist
+from ..video import make_video
 from .common import LOGO, PALETTE, clean_path, key_bar, start_dir
 from .modals import (AlbumModal, ConfirmModal, FilePicker, HelpModal, ImportModal, PromptModal,
                      SettingsModal)
@@ -815,6 +816,7 @@ class ExportScreen(Screen):
             yield Static("", id="summary", classes="info")
             with Horizontal(classes="buttons hidden", id="done_row"):
                 yield Button(t("b.open_folder"), id="open", variant="primary")
+                yield Button(t("b.video"), id="video")
                 yield Button(t("b.back_editor"), id="editor")
                 yield Button(t("b.quit"), id="quit")
 
@@ -864,9 +866,46 @@ class ExportScreen(Screen):
         self.folder = res.folder
         app.autosave()
         self.query_one("#current", Static).update("")
-        self.query_one("#summary", Static).update(
+        self._summary = (
             f"[b]{t('export.done', n=len(res.files), size=f'{res.bytes / 1e6:.1f} MB', src=f'{res.input_bytes / 1e6:.1f} MB')}[/b]"
             f"\n[dim]{res.folder}[/dim]")
+        self.query_one("#summary", Static).update(self._summary)
+        self.query_one("#done_row").remove_class("hidden")
+        self.query_one("#open").focus()
+
+    @on(Button.Pressed, "#video")
+    def _video(self) -> None:
+        s = self.app.session
+        if s.album.cover and Path(s.album.cover).is_file():
+            self._start_video()
+            return
+
+        def chosen(path: str | None) -> None:
+            if path:
+                s.album.cover = path
+                self.app.autosave()
+                self._start_video()
+
+        self.app.notify(t("video.need_cover"))
+        self.app.push_screen(FilePicker(t("f.cover"), IMAGE_EXTS, str(self.folder or Path(s.source).parent)), chosen)
+
+    def _start_video(self) -> None:
+        self.query_one("#done_row").add_class("hidden")
+        self.query_one("#bar", ProgressBar).update(progress=0)
+        self.query_one("#current", Static).update(t("video.making"))
+        self.run_video()
+
+    @work(exclusive=True, group="export")
+    async def run_video(self) -> None:
+        app = self.app
+        try:
+            path = await make_video(app.session, app.info, self.folder, self._progress)
+        except Exception as e:  # noqa: BLE001
+            app.notify(str(e), severity="error", timeout=12)
+        else:
+            self._summary += f"\n[b]{t('video.done', name=path.name, size=f'{ffmpeg.file_size(path) / 1e6:.1f} MB')}[/b]"
+            self.query_one("#summary", Static).update(self._summary)
+        self.query_one("#current", Static).update("")
         self.query_one("#done_row").remove_class("hidden")
         self.query_one("#open").focus()
 

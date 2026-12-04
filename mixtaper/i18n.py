@@ -47,6 +47,7 @@ S: dict[str, tuple[str, str]] = {
     "b.export": ("Esporta ▸", "Export ▸"),
     "b.open_folder": ("Apri cartella", "Open folder"),
     "b.back_editor": ("Torna all'editor", "Back to editor"),
+    "b.video": ("Video per YouTube", "YouTube video"),
     "b.quit": ("Esci", "Quit"),
     "b.choose_dir": ("Usa questa cartella", "Use this folder"),
     "hint.setup": (
@@ -147,6 +148,11 @@ S: dict[str, tuple[str, str]] = {
     "export.title": ("Esportazione", "Export"),
     "export.running": ("Esporto…", "Exporting…"),
     "export.done": ("{n} file · {size} (originale {src})", "{n} files · {size} (original {src})"),
+    "video.need_cover": ("Per il video serve una copertina: sceglila", "The video needs a cover: pick one"),
+    "video.making": ("creo il video per YouTube…", "making the YouTube video…"),
+    "video.done": ("Video per YouTube: {name} ({size}) · descrizione con i capitoli in youtube.txt",
+                   "YouTube video: {name} ({size}) · description with chapters in youtube.txt"),
+    "video.no_cover": ("nessuna copertina: video non creato", "no cover: video not made"),
     "q.copy": (
         "Copia diretta dei dati audio: qualità identica all'originale, nessuna ricodifica.",
         "Direct copy of the audio data: identical quality, no re-encoding.",

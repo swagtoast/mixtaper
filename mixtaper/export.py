@@ -96,9 +96,13 @@ def track_names(s: Session, ext: str) -> list[str]:
     return names
 
 
+def album_name(s: Session) -> str:
+    """'<album artist> - <album title>', or the mix's file name: the output folder and video name."""
+    return safe_filename(" - ".join(x for x in (s.album.artist, s.album.title) if x) or Path(s.source).stem)
+
+
 def output_folder(s: Session, root: Path) -> Path:
-    name = " - ".join(x for x in (s.album.artist, s.album.title) if x) or Path(s.source).stem
-    base = root / safe_filename(name)
+    base = root / album_name(s)
     folder = base
     n = 2
     while folder.exists() and any(folder.iterdir()):
@@ -251,4 +255,4 @@ async def export(s: Session, info: MediaInfo, out_fmt: str, root: Path, progress
     return Result(folder, dests, sum(ffmpeg.file_size(d) for d in dests), ffmpeg.file_size(s.source), plan)
 
 
-__all__ = ["Plan", "Result", "SESSION_FILE", "container_of", "export", "make_plan", "track_names"]
+__all__ = ["Plan", "Result", "SESSION_FILE", "album_name", "container_of", "export", "make_plan", "track_names"]
