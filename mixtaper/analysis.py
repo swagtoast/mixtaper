@@ -48,6 +48,9 @@ MODES = {
 ID_MIN = 60.0           # an unexplained stretch this long becomes its own "ID - ID" track
 TYPICAL_TRACK = 300.0   # used to split very long unidentified stretches
 MIN_TRACK = 20.0
+HANDOVER = 60.0         # an incoming track that enters this close to the outgoing one's natural end...
+HANDOVER_GAP = 10.0     # ...or this soon after it continues the mix: nothing else plays in between
+HANDOVER_HEARD = 90.0   # ...provided the outgoing track was recognised this close to its natural end
 HALF = WINDOW / 2
 
 Emit = Callable[..., None]
@@ -384,6 +387,8 @@ class Analyzer:
                 n = self.occ_of[ts[i + 1]] if i + 1 < len(ts) else None
                 if p is not None and p is n and t - ts[i - 1] < 200 and ts[i + 1] - t < 200:
                     continue  # a lone hit inside another track: a false positive
+            if _squeezed(self.occs, o):
+                continue  # ...or inside a hand-over that leaves no room for another track
             keep.append(o)
         keep.sort(key=lambda o: o.first)
         merged: list[Occurrence] = []
@@ -517,6 +522,29 @@ class Analyzer:
                 continue
             kept.append((s, slot))
         return kept
+
+
+def _squeezed(occs: list[Occurrence], o: Occurrence) -> bool:
+    """True for a song recognised once or twice between two better recognised tracks that hand
+    over where the first one ends.
+
+    When the outgoing track is still heard shortly before its natural end and the incoming one
+    enters right at that end, a different song in between has no room of its own: it is the blend
+    fooling Shazam. A DJ who cuts the outgoing track short lets the incoming one in well before
+    that end, or leaves the end unheard, so a track played briefly in between is kept.
+    """
+    k = len(o.hits)
+    if k > 2:
+        return False
+    stronger = [x for x in occs if len(x.hits) > k and x.anchor is not None]
+    p = max((x for x in stronger if x.last < o.first), key=lambda x: x.last, default=None)
+    n = min((x for x in stronger if x.first > o.last), key=lambda x: x.first, default=None)
+    if p is None or n is None or _same_song(o, p) or _same_song(o, n):
+        return False
+    end, entry = p.anchor_end, n.anchor
+    if end is None or entry is None or end - p.last > HANDOVER_HEARD:
+        return False
+    return end - HANDOVER <= entry <= end + HANDOVER_GAP
 
 
 def _strength(slot: Slot) -> int:
